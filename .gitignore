@@ -1,0 +1,12 @@
+*.bundle
+*.gem
+*.o
+*.so
+*.dSYM/
+Gemfile.lock
+Makefile
+mkmf.log
+.bundle/
+coverage/
+pkg/
+tmp/

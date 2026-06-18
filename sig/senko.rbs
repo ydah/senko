@@ -1,0 +1,45 @@
+module Senko
+  VERSION: String
+
+  def self.compile: (Hash[String, untyped] | bool schema, **untyped options) -> Schema
+  def self.compile_file: (String path, **untyped options) -> Schema
+  def self.valid?: (Hash[String, untyped] | bool schema, untyped data, **untyped options) -> bool
+  def self.validate: (Hash[String, untyped] | bool schema, untyped data, **untyped options) -> Result
+  def self.valid_json?: (Hash[String, untyped] | bool schema, String json, **untyped options) -> bool
+  def self.validate_json: (Hash[String, untyped] | bool schema, String json, **untyped options) -> Result
+  def self.clear_cache!: () -> nil
+  def self.register_format: (String name, ?untyped callable) { (String) -> bool } -> nil
+  def self.register_keyword: (String name, ?untyped callable) { (untyped, untyped) -> bool } -> nil
+  def self.clear_registry!: () -> nil
+
+  class Schema
+    def valid?: (untyped data) -> bool
+    def validate: (untyped data, ?fail_fast: bool) -> Result
+    def valid_json?: (String json) -> bool
+    def validate_json: (String json, ?fail_fast: bool) -> Result
+    def validate!: (untyped data) -> untyped
+  end
+
+  class Result
+    attr_reader errors: Array[Error]
+    def valid?: () -> bool
+    def to_basic: () -> Hash[String, untyped]
+  end
+
+  class Error
+    attr_reader message: String
+    attr_reader instance_location: String
+    attr_reader keyword_location: String
+    attr_reader keyword: String
+  end
+
+  module Native
+    def self.type_mask: (untyped value) -> Integer
+    def self.string_length: (String value) -> Integer
+    def self.numeric_lte?: (Numeric left, Numeric right) -> bool
+    def self.numeric_lt?: (Numeric left, Numeric right) -> bool
+    def self.numeric_gte?: (Numeric left, Numeric right) -> bool
+    def self.numeric_gt?: (Numeric left, Numeric right) -> bool
+    def self.unique_array?: (Array[untyped] array) -> bool
+  end
+end
