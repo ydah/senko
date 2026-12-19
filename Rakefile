@@ -16,10 +16,10 @@ namespace :suite do
   desc 'Install JSON-Schema-Test-Suite into test/suite'
   task :install do
     suite_dir = File.expand_path('test/suite', __dir__)
-    if Dir.exist?(suite_dir)
+    if Dir.exist?(File.join(suite_dir, 'tests/draft2020-12'))
       puts 'test/suite already exists'
     else
-      sh 'git', 'clone', 'https://github.com/json-schema-org/JSON-Schema-Test-Suite.git', suite_dir
+      sh 'git', 'submodule', 'update', '--init', 'test/suite'
     end
   end
 
