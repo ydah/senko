@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Validate JSON against a schema | senko</title>
+  <meta name="description" content="Fast JSON Schema validator for Ruby.">
+  <link rel="icon" href="./gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="./"><img src="./gem.svg" width="36" height="36" alt="">senko</a>
+    <a href="./reference/">Reference Guide</a><a href="https://github.com/ydah/senko">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>Validate JSON against a schema</h1>
+    <p>Fast JSON Schema validator for Ruby.</p>
+    <div class="actions">
+      <a class="primary" href="#start">Get started <span aria-hidden="true">→</span></a>
+      <a href="./reference/">Reference Guide</a>
+    </div>
+  </div>
+  <div class="start" id="start">
+    <section>
+      <h2>Quick start</h2>
+      <p>Install from RubyGems with Ruby ≥ 3.1.</p>
+      <pre><code>gem install senko</code></pre>
+      <a href="https://github.com/ydah/senko#installation">Installation on GitHub</a>
+      <a href="https://rubygems.org/gems/senko">Releases on RubyGems</a>
+    </section>
+    <section class="example">
+      <h2>Example <small>Ruby</small></h2>
+      <pre tabindex="0"><code>require 'senko'
+
+schema = Senko.compile(
+  'type' =&gt; 'object',
+  'required' =&gt; ['name'],
+  'properties' =&gt; {
+    'name' =&gt; { 'type' =&gt; 'string', 'minLength' =&gt; 1 }
+  },
+  'additionalProperties' =&gt; false
+)
+
+schema.valid?({ 'name' =&gt; 'senko' })
+# =&gt; true
+
+schema.valid?({ 'name' =&gt; '' })
+# =&gt; false</code></pre>
+      <a href="https://github.com/ydah/senko#usage">View example on main <span aria-hidden="true">↗</span></a>
+    </section>
+  </div>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/senko">RubyGems</a>
+  <a href="https://github.com/ydah/senko#readme">README</a>
+  <a href="https://github.com/ydah/senko/issues">Issues</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference Guide | senko</title>
+  <meta name="description" content="Fast JSON Schema validator for Ruby.">
+  <link rel="icon" href="../gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="../"><img src="../gem.svg" width="36" height="36" alt="">senko</a>
+    <a href="https://github.com/ydah/senko">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main class="manual">
+  <aside><details open><summary>On this page</summary>
+<a href="#usage">Usage</a>
+<a class="sub" href="#usage-1">Validation</a>
+<a class="sub" href="#usage-2">Errors and Output</a>
+<a class="sub" href="#usage-3">Options</a>
+<a class="sub" href="#usage-4">Custom Formats and Keywords</a>
+<a class="sub" href="#usage-5">Drafts and OpenAPI</a>
+<a class="sub" href="#usage-6">Performance</a>
+</details></aside>
+  <article>
+    <h1>Reference Guide</h1>
+    <p>Examples and options from the <a href="https://github.com/ydah/senko#readme">senko README on main</a>. Check the <a href="https://rubygems.org/gems/senko">published version</a> for release availability.</p>
+<h2 id="usage">Usage</h2>
+<p>Compile a schema once and reuse it:</p>
+<pre><code class="language-ruby">require 'senko'
+
+schema = Senko.compile(
+  'type' =&gt; 'object',
+  'required' =&gt; ['name'],
+  'properties' =&gt; {
+    'name' =&gt; { 'type' =&gt; 'string', 'minLength' =&gt; 1 }
+  },
+  'additionalProperties' =&gt; false
+)
+
+schema.valid?({ 'name' =&gt; 'senko' })
+# =&gt; true
+
+schema.valid?({ 'name' =&gt; '' })
+# =&gt; false
+</code></pre>
+<p><code>Senko.compile</code> accepts either a schema hash or schema keywords directly.</p>
+<pre><code class="language-ruby">Senko.compile({ 'type' =&gt; 'string' })
+Senko.compile('type' =&gt; 'string')
+</code></pre>
+<h3 id="usage-1">Validation</h3>
+<pre><code class="language-ruby">schema.valid?(data)          # boolean-only validation
+schema.validate(data)        # returns Senko::Result
+schema.validate!(data)       # returns data or raises Senko::ValidationError
+schema.valid_json?(json)     # parses and validates a JSON string
+schema.validate_json(json)   # parses JSON and returns Senko::Result
+</code></pre>
+<p>One-shot helpers are also available:</p>
+<pre><code class="language-ruby">Senko.valid?(schema_hash, data)
+Senko.validate(schema_hash, data)
+Senko.valid_json?(schema_hash, '[1, 2, 3]')
+Senko.validate_json(schema_hash, '[1, 2, 3]')
+</code></pre>
+<p>Compile from a JSON file:</p>
+<pre><code class="language-ruby">schema = Senko.compile_file('schema.json')
+</code></pre>
+<h3 id="usage-2">Errors and Output</h3>
+<p><code>validate</code> returns a <code>Senko::Result</code>.</p>
+<pre><code class="language-ruby">result = schema.validate({ 'name' =&gt; '' })
+
+result.valid?
+# =&gt; false
+
+result.errors.map(&amp;:to_h)
+# =&gt; [
+#      {
+#        'keywordLocation' =&gt; '/properties/name/minLength',
+#        'instanceLocation' =&gt; '/name',
+#        'error' =&gt; 'string length must be &gt;= 1'
+#      }
+#    ]
+</code></pre>
+<p>Result objects can be rendered in JSON Schema output-style shapes:</p>
+<pre><code class="language-ruby">result.to_basic
+result.to_detailed
+result.to_verbose
+</code></pre>
+<h3 id="usage-3">Options</h3>
+<p>Options can be passed to <code>compile</code> or to the one-shot helpers.</p>
+<pre><code class="language-ruby">schema = Senko.compile(
+  schema_hash,
+  format: :assertion,
+  fail_fast: true,
+  validate_meta_schema: true,
+  codegen: :auto
+)
+</code></pre>
+<p>Common options:</p>
+<ul>
+<li><code>format: :annotation</code> records format annotations without failing validation.</li>
+<li><code>format: :assertion</code> makes supported formats validation errors.</li>
+<li><code>fail_fast: true</code> stops detailed validation after the first error.</li>
+<li><code>validate_meta_schema: true</code> checks schema shape before compilation.</li>
+<li><code>codegen: false</code> disables the generated boolean fast path.</li>
+<li><code>messages: { type: 'custom message' }</code> customizes built-in error messages.</li>
+<li><code>schemas: { uri =&gt; schema_hash }</code> registers external schemas for <code>$ref</code>.</li>
+</ul>
+<h3 id="usage-4">Custom Formats and Keywords</h3>
+<p>Register process-wide extensions:</p>
+<pre><code class="language-ruby">Senko.register_format('starts-with-x') do |value|
+  value.start_with?('x-')
+end
+
+Senko.register_keyword('even') do |data, enabled|
+  !enabled || data.even?
+end
+
+Senko.clear_registry!
+</code></pre>
+<p>Or pass extensions to a single compiled schema:</p>
+<pre><code class="language-ruby">schema = Senko.compile(
+  { 'format' =&gt; 'starts-with-x' },
+  format: :assertion,
+  custom_formats: {
+    'starts-with-x' =&gt; -&gt;(value) { value.start_with?('x-') }
+  }
+)
+</code></pre>
+<h3 id="usage-5">Drafts and OpenAPI</h3>
+<p>Senko detects <code>$schema</code> when present and defaults to Draft 2020-12 otherwise.
+It supports compatibility paths for Draft 2019-09, Draft 7, Draft 6, and
+Draft 4.</p>
+<p>Legacy and OpenAPI forms are normalized where possible:</p>
+<ul>
+<li><code>definitions</code></li>
+<li>tuple <code>items</code> and <code>additionalItems</code></li>
+<li><code>dependencies</code></li>
+<li>legacy <code>id</code></li>
+<li>Draft 4 boolean exclusive numeric bounds</li>
+<li>OpenAPI 3.0 <code>nullable: true</code></li>
+</ul>
+<p>OpenAPI-style <code>oneOf</code> and <code>anyOf</code> schemas with a required const discriminator
+property, or an explicit <code>discriminator.mapping</code>, are compiled into direct
+discriminator dispatch.</p>
+<h3 id="usage-6">Performance</h3>
+<p><code>valid?</code> uses generated Ruby code when the schema is supported by the code
+generator. Schemas that require full JSON Schema semantics use the interpreter.
+<code>validate</code> always uses the interpreter so detailed errors and annotations remain
+available.</p>
+<p>Run the local performance gate:</p>
+<pre><code class="language-sh">bundle exec rake benchmark:check
+</code></pre>
+<p>The benchmark compares Senko against <code>json_schemer</code> across codegen,
+interpreter, <code>$ref</code>, <code>oneOf</code>, and <code>unevaluatedProperties</code> scenarios.</p>
+  </article>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/senko">RubyGems</a>
+  <a href="https://github.com/ydah/senko#readme">README</a>
+  <a href="https://github.com/ydah/senko/issues">Issues</a>
+</footer>
+</body>
+</html>
